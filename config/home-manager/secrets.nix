@@ -7,9 +7,10 @@
   # Recipients for encryption live in /etc/nixos/.sops.yaml.
   sops.age.sshKeyPaths = [ "${config.home.homeDirectory}/.ssh/id_ed25519" ];
 
-  # Once secrets/secrets.yaml exists (`sops secrets/secrets.yaml`), set:
-  #   sops.defaultSopsFile = ../../secrets/secrets.yaml;
-  #   sops.secrets.<name> = { };   # -> config.sops.secrets.<name>.path
+  sops.defaultSopsFile = ../../secrets/secrets.yaml;
+  # Harmless marker for verifying decryption before adding real credentials.
+  # Add service secrets here and reference config.sops.secrets.<name>.path.
+  sops.secrets.setup-check = { };
 
   # Lets the `sops` CLI (editing secrets/*.yaml) use the same SSH-derived age key.
   home.sessionVariables.SOPS_AGE_KEY_CMD = "ssh-to-age -private-key -i ${config.home.homeDirectory}/.ssh/id_ed25519";

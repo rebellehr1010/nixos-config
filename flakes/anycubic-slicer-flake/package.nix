@@ -2,39 +2,37 @@
   lib,
   stdenvNoCC,
   buildFHSEnv,
-  dpkg,
+  appimageTools,
   fetchurl,
   writeShellScript,
 }:
 
 let
   pname = "anycubic-slicer-next";
-  version = "2.0.0.6";
+  version = "2.0.0.5";
 
-  # Pin the official Linux release and checksum from the vendor's Debian index.
+  # The vendor's Debian repository returns 403. Use the community repack of
+  # the official binary, pinned by checksum; retain our own runtime and launcher.
   src = fetchurl {
-    url = "https://cdn-universe-slicer.anycubic.com/prod/pool/main/a/anycubicslicernext/AnycubicSlicerNext_linux-v2.0.0.6-20261030105113.deb";
-    hash = "sha256-/bE0pOEfrX55XI1CVSDOEwUyHMwL8TdaZRoVE/iFRng=";
+    url = "https://github.com/develonrails/anycubic-slicer-next/releases/download/${version}/AnycubicSlicer-${version}-x86_64.AppImage";
+    hash = "sha256-GvhhEANFE18iGVOEfZC93Dfx9DU48FP+2//SdEw5SZk=";
   };
+
+  extracted = appimageTools.extract { inherit pname version src; };
 
   payload = stdenvNoCC.mkDerivation {
     pname = "${pname}-payload";
-    inherit version src;
-    nativeBuildInputs = [ dpkg ];
-    unpackPhase = ''
-      runHook preUnpack
-      dpkg-deb -x "$src" source
-      runHook postUnpack
-    '';
+    inherit version;
+    src = extracted;
     dontBuild = true;
     # The unmodified binaries run inside the FHS environment below.
     dontFixup = true;
     installPhase = ''
       runHook preInstall
       mkdir -p "$out/lib" "$out/share/licenses/${pname}"
-      cp -r source/usr/bin source/usr/share "$out/"
-      cp -P source/usr/lib/*.so* "$out/lib/"
-      cp source/usr/LICENSE.txt "$out/share/licenses/${pname}/LICENSE.txt"
+      cp -r bin share "$out/"
+      cp -P lib/*.so* "$out/lib/"
+      cp LICENSE.txt "$out/share/licenses/${pname}/LICENSE.txt"
       runHook postInstall
     '';
   };
@@ -125,7 +123,7 @@ buildFHSEnv {
   passthru = { inherit src payload; };
 
   meta = {
-    description = "Anycubic Slicer Next packaged from the official Debian release";
+    description = "Anycubic Slicer Next packaged from the community AppImage repack";
     homepage = "https://github.com/ANYCUBIC-3D/AnycubicSlicerNext";
     mainProgram = "AnycubicSlicerNext";
     platforms = [ "x86_64-linux" ];

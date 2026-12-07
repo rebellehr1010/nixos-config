@@ -1,12 +1,19 @@
 # Anycubic Slicer Next Flake
 
-Packages Anycubic's official **2.0.0.6** Debian release for **x86_64 Linux**.
-The archive is `AnycubicSlicerNext_linux-v2.0.0.6-20261030105113.deb`, listed
-as `1:2.0.0.6` in the vendor's Debian index. The executable reports
-`AnycubicSlicerNext-2.0.0.6` in its help output.
+Packages Anycubic Slicer Next **2.0.0.5** for **x86_64 Linux**, using the
+[community AppImage repack](https://github.com/develonrails/anycubic-slicer-next/releases/tag/2.0.0.5)
+of Anycubic's official Debian binary.
 
-The download is pinned by URL and SHA-256. Nix extracts the package without running
-its installer scripts. A `buildFHSEnv` wrapper provides the `/usr` resource paths
+On 2026-12-07, the vendor's pinned 2.0.0.6 archive, Debian package index, and
+official installer script returned HTTP 403 (`AccessDenied`). The community's
+latest published release was 2.0.0.5, so this package deliberately reverts to
+that version to restore builds. It keeps all the existing Nix runtime fixes.
+The older version is not a fix for the Remote Print issue described below.
+
+The download is pinned by URL and SHA-256 (checked against the GitHub asset digest).
+Nix extracts the AppImage and selects its binary, shared libraries, resources,
+and license without using its AppRun launcher or installing Flatpak.
+A `buildFHSEnv` wrapper provides the `/usr` resource paths
 and shared libraries the application expects, plus its GStreamer plugins.
 Nothing is installed into the host's `/usr`.
 
@@ -22,6 +29,14 @@ helped identify the runtime requirements. Its Debian dependency metadata fixes
 aren't needed here because Nix supplies the dependencies directly.
 
 ## Validation
+
+On 2026-12-07, built the AppImage-based package with the host's Nixpkgs and
+passed standalone `nix flake check --no-build`, desktop entry validation,
+command-line help, and STL import/3MF export. The extracted executable matches
+the previously cached official 2.0.0.5 Debian executable byte-for-byte. With a
+fresh temporary home under Xvfb, the main window and Setup Wizard opened.
+These checks do not establish cloud login or Remote Print behavior after the
+downgrade; the existing WebKit workaround is unchanged.
 
 Tested on x86_64 NixOS on 2026-10-04: `nix flake check` and a build from a
 standalone copy of this directory, desktop entry validation, command-line help,
@@ -113,7 +128,7 @@ nix profile install github:OWNER/REPO#anycubic-slicer-next
 
 `nix profile install` also works as the older spelling of `nix profile add` on
 recent Nix. For reproducible deployment, use a release tag or commit in the URL,
-for example `github:OWNER/REPO/v2.0.0.6#anycubic-slicer-next` after creating that tag.
+for example `github:OWNER/REPO/v2.0.0.5#anycubic-slicer-next` after creating that tag.
 
 ## Use in a NixOS flake
 
@@ -180,18 +195,26 @@ Before tagging a release:
 
 ## Updating
 
-Inspect the vendor's package index for the version, filename, and checksum:
+Inspect the community releases and prefetch the exact versioned asset:
 
 ```sh
-curl -fsSL https://cdn-universe-slicer.anycubic.com/prod/dists/noble/main/binary-amd64/Packages
-nix store prefetch-file --json 'https://cdn-universe-slicer.anycubic.com/prod/FILENAME_FROM_INDEX'
+curl -fsSL https://api.github.com/repos/develonrails/anycubic-slicer-next/releases/latest
+nix store prefetch-file --json 'https://github.com/develonrails/anycubic-slicer-next/releases/download/VERSION/AnycubicSlicer-VERSION-x86_64.AppImage'
 ```
 
 Update `version`, `src.url`, and `src.hash` in `package.nix`. Compare the download
-hash with the index, inspect any changed runtime dependencies, then build and
-repeat the graphical checks. Evaluation never queries the index for a moving
-"latest" version. If the vendor removes a pinned archive, new builds will need a
-new available source and matching hash.
+hash with the release asset digest, inspect the extracted layout and runtime
+dependencies, then build and repeat the graphical checks. Release assets may be
+replaced when packaging changes; investigate any hash mismatch before updating
+the pin. Evaluation never queries a moving "latest" version. If a pinned archive
+is removed, new builds will need a new available source and matching hash.
+
+The [official Ubuntu instructions](https://wiki.anycubic.com/en/software-and-app/anycubic-slicer-next-linux)
+use an installer at `https://cdn-universe-slicer.anycubic.com/install/AnycubicSlicerNextInstaller.sh`.
+The vendor index is at `https://cdn-universe-slicer.anycubic.com/prod/dists/noble/main/binary-amd64/Packages`.
+If official hosting recovers, a return to Debian extraction requires adjusting
+the payload unpacking as well as the URL and checksum; do not run the Ubuntu
+installer on NixOS.
 
 Update the standalone dependency pin with `nix flake update nixpkgs`, then repeat
 the checks. This is separate from updating the slicer itself.

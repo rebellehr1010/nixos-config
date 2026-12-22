@@ -2,17 +2,7 @@
 let
   freecad = pkgs.freecad;
 
-  # OpenCSG 1.8.2 dlopens libGL without retaining it in its runtime search path.
-  # Its GLAD loader then leaves null function pointers, crashing preview tests.
-  # Pin the loader to Nix's libGL; keep the OpenSCAD regression suite enabled.
-  openscad = pkgs.openscad-unstable.override {
-    opencsg = pkgs.opencsg.overrideAttrs (oldAttrs: {
-      postPatch = (oldAttrs.postPatch or "") + ''
-        substituteInPlace src/glad/src/gl.cpp \
-          --replace-fail '"libGL.so.1"' '"${lib.getLib pkgs.libGL}/lib/libGL.so.1"'
-      '';
-    });
-  };
+  openscad = pkgs.openscad-unstable;
 
   # https://github.com/neka-nat/freecad-mcp — two halves from one repo:
   #  * addon/FreeCADMCP: a FreeCAD workbench that runs an XML-RPC server (localhost:9875)
